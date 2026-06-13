@@ -1,5 +1,7 @@
 node_modules/
 bun.lockb
+# 此项目用 bun.lock，不追踪 npm lock
+package-lock.json
 .opentrace-state/
 *.log
 .DS_Store
