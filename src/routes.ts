@@ -2,6 +2,9 @@ import { ping } from "./api/ping.ts";
 import { listProjects } from "./api/projects.ts";
 import { listSessions, getSession } from "./api/sessions.ts";
 import { getStats } from "./api/stats.ts";
+import { getMessages } from "./api/messages.ts";
+import { getChildren } from "./api/tree.ts";
+import { getSteps } from "./api/steps.ts";
 
 export type RouteHandler = (req: Request, params: Record<string, string>) => Response | Promise<Response>;
 
@@ -38,9 +41,9 @@ const notImplemented: RouteHandler = () =>
 register("GET", "/api/projects", listProjects);
 register("GET", "/api/sessions", listSessions);
 register("GET", "/api/sessions/:id", getSession);
-register("GET", "/api/sessions/:id/messages", notImplemented);
-register("GET", "/api/sessions/:id/children", notImplemented);
-register("GET", "/api/sessions/:id/steps", notImplemented);
+register("GET", "/api/sessions/:id/messages", getMessages);
+register("GET", "/api/sessions/:id/children", getChildren);
+register("GET", "/api/sessions/:id/steps", getSteps);
 register("GET", "/api/stats", getStats);
 
 // Root route - placeholder HTML
