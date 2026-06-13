@@ -1,4 +1,7 @@
 import { ping } from "./api/ping.ts";
+import { listProjects } from "./api/projects.ts";
+import { listSessions, getSession } from "./api/sessions.ts";
+import { getStats } from "./api/stats.ts";
 
 export type RouteHandler = (req: Request, params: Record<string, string>) => Response | Promise<Response>;
 
@@ -32,13 +35,13 @@ register("GET", "/api/_ping", ping);
 const notImplemented: RouteHandler = () =>
   Response.json({ error: "Not implemented yet" }, { status: 501 });
 
-register("GET", "/api/projects", notImplemented);
-register("GET", "/api/sessions", notImplemented);
-register("GET", "/api/sessions/:id", notImplemented);
+register("GET", "/api/projects", listProjects);
+register("GET", "/api/sessions", listSessions);
+register("GET", "/api/sessions/:id", getSession);
 register("GET", "/api/sessions/:id/messages", notImplemented);
 register("GET", "/api/sessions/:id/children", notImplemented);
 register("GET", "/api/sessions/:id/steps", notImplemented);
-register("GET", "/api/stats", notImplemented);
+register("GET", "/api/stats", getStats);
 
 // Root route - placeholder HTML
 register("GET", "/", () =>
