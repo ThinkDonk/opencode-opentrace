@@ -1,0 +1,9 @@
+node_modules/
+bun.lockb
+.opentrace-state/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tmp
