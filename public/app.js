@@ -1,0 +1,278 @@
+document.addEventListener('alpine:init', () => {
+  Alpine.data('app', () => {
+    let chartInstances = { daily: null, model: null };
+
+    return {
+      lang: 'zh',
+      tab: 'overview',
+      loading: false,
+      error: null,
+      selectedProjectId: '',
+      projects: [],
+      stats: null,
+      sessionFilter: { search: '', project_id: '', parent_only: false, page: 0, pageSize: 50 },
+      sessions: [],
+      sessionTotal: 0,
+      currentSessionId: null,
+      detail: null,
+      detailMessages: [],
+      detailTree: null,
+      detailSteps: [],
+      detailSection: 'tree',
+      expandedMessages: {},
+      expandedParts: {},
+
+      async init() {
+        const saved = localStorage.getItem('opentrace.lang');
+        this.lang = saved || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+        await this.loadProjects();
+        await this.loadOverview();
+      },
+
+      t(key) {
+        const dict = this.lang === 'zh' ? window.I18N_ZH : window.I18N_EN;
+        return (dict && dict[key]) || (window.I18N_EN && window.I18N_EN[key]) || key;
+      },
+
+      fmtTime(ms) {
+        if (!ms) return '-';
+        const d = new Date(typeof ms === 'string' ? Number(ms) : ms);
+        if (isNaN(d.getTime())) return '-';
+        const locale = this.lang === 'zh' ? 'zh-CN' : 'en-US';
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' }).format(d);
+      },
+
+      fmtNumber(n) {
+        if (n == null) return '-';
+        return new Intl.NumberFormat('en-US').format(n);
+      },
+
+      fmtCost(n) {
+        if (n == null || typeof n !== 'number') return '-';
+        return '$' + n.toFixed(4);
+      },
+      setLang(lang) {
+        this.lang = lang;
+        localStorage.setItem('opentrace.lang', lang);
+        if (this.tab === 'overview' && this.stats) {
+          this.$nextTick(() => { this.renderCharts(); });
+        }
+      },
+
+      setTab(tab) {
+        this.tab = tab;
+        this.error = null;
+        if (tab === 'overview') {
+          this.$nextTick(() => { if (this.stats) this.renderCharts(); });
+        }
+      },
+
+      async loadProjects() {
+        try {
+          const res = await fetch('/api/projects');
+          if (!res.ok) throw new Error(res.statusText);
+          this.projects = await res.json();
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        }
+      },
+      async loadOverview() {
+        this.loading = true;
+        this.error = null;
+        try {
+          const params = this.selectedProjectId ? '?project_id=' + this.selectedProjectId : '';
+          const res = await fetch('/api/stats' + params);
+          if (!res.ok) throw new Error(res.statusText);
+          this.stats = await res.json();
+          this.$nextTick(() => { this.renderCharts(); });
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        } finally {
+          this.loading = false;
+        }
+      },
+      async loadSessions() {
+        this.loading = true;
+        this.error = null;
+        try {
+          const f = this.sessionFilter;
+          const params = new URLSearchParams();
+          if (f.search) params.set('search', f.search);
+          if (f.project_id) params.set('project_id', f.project_id);
+          if (f.parent_only) params.set('parent_only', '1');
+          params.set('limit', String(f.pageSize));
+          params.set('offset', String(f.page * f.pageSize));
+          const res = await fetch('/api/sessions?' + params.toString());
+          if (!res.ok) throw new Error(res.statusText);
+          const data = await res.json();
+          this.sessions = data.sessions || data;
+          this.sessionTotal = data.total || this.sessions.length;
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      goToPage(page) {
+        if (page < 0) return;
+        this.sessionFilter.page = page;
+        this.loadSessions();
+      },
+      async openDetail(id) {
+        this.currentSessionId = id;
+        this.detail = null;
+        this.detailMessages = [];
+        this.detailTree = null;
+        this.detailSteps = [];
+        this.detailSection = 'tree';
+        this.expandedMessages = {};
+        this.expandedParts = {};
+        this.tab = 'detail';
+        this.loading = true;
+        this.error = null;
+        try {
+          const [sessRes, msgsRes, treeRes, stepsRes] = await Promise.all([
+            fetch('/api/sessions/' + id),
+            fetch('/api/sessions/' + id + '/messages'),
+            fetch('/api/sessions/' + id + '/children'),
+            fetch('/api/sessions/' + id + '/steps')
+          ]);
+          if (!sessRes.ok) throw new Error(sessRes.status === 404 ? this.t('error.session_not_found') : sessRes.statusText);
+          this.detail = await sessRes.json();
+          this.detailMessages = msgsRes.ok ? (await msgsRes.json()).messages || [] : [];
+          this.detailTree = treeRes.ok ? (await treeRes.json()).tree : null;
+          this.detailSteps = stepsRes.ok ? (await stepsRes.json()).steps || [] : [];
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        } finally {
+          this.loading = false;
+        }
+      },
+      destroyCharts() {
+        if (chartInstances.daily) { chartInstances.daily.destroy(); chartInstances.daily = null; }
+        if (chartInstances.model) { chartInstances.model.destroy(); chartInstances.model = null; }
+      },
+
+      renderCharts() {
+        this.destroyCharts();
+        if (!this.stats) return;
+
+        const dailyCanvas = document.getElementById('daily-cost-chart');
+        if (dailyCanvas && this.stats.daily_cost && this.stats.daily_cost.length) {
+          const labels = this.stats.daily_cost.map(d => d.date);
+          const data = this.stats.daily_cost.map(d => d.cost);
+          chartInstances.daily = new Chart(dailyCanvas, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: this.t('overview.stat_cost'),
+                data,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37,99,235,0.1)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { maxTicksLimit: 10, font: { size: 10 } } },
+                y: { ticks: { font: { size: 10 }, callback: v => '$' + v } }
+              }
+            }
+          });
+        }
+
+        const modelCanvas = document.getElementById('model-usage-chart');
+        if (modelCanvas && this.stats.model_usage && this.stats.model_usage.length) {
+          const labels = this.stats.model_usage.map(m => m.model_id || m.provider_id);
+          const data = this.stats.model_usage.map(m => m.count);
+          const colors = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+          chartInstances.model = new Chart(modelCanvas, {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data,
+                backgroundColor: colors.slice(0, labels.length),
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 12 } }
+              }
+            }
+          });
+        }
+      },
+      agentBadgeColor(agent) {
+        const map = { build: 'badge-build', task: 'badge-task', plan: 'badge-plan' };
+        return map[agent] || 'badge-agent';
+      },
+
+      shortenPath(p) {
+        if (!p) return '';
+        const parts = p.replace(/\\/g, '/').split('/').filter(Boolean);
+        return parts.slice(-2).join('/') || p;
+      },
+
+      truncate(s, n) {
+        if (!s) return '';
+        if (s.length <= n) return s;
+        return s.slice(0, n) + '...';
+      },
+
+      toggleMessage(idx) {
+        this.expandedMessages = { ...this.expandedMessages, [idx]: !this.expandedMessages[idx] };
+      },
+
+      togglePart(mi, pi) {
+        const key = mi + '_' + pi;
+        this.expandedParts = { ...this.expandedParts, [key]: !this.expandedParts[key] };
+      },
+      renderTree(node) {
+        if (!node) return '';
+        const badgeClass = this.agentBadgeColor(node.agent);
+        let html = '<div class="tree-node">';
+        html += '<div class="node-row">';
+        html += '<a href="#" onclick="window.__ot_nav(\'' + node.id + '\');return false">' + this.escapeHtml(node.title || node.id) + '</a>';
+        if (node.agent) html += '<span class="badge ' + badgeClass + '">' + this.escapeHtml(node.agent) + '</span>';
+        html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtCost(node.cost) + '</span>';
+        html += '</div>';
+        if (node.children && node.children.length) {
+          for (const child of node.children) {
+            html += this.renderTree(child);
+          }
+        }
+        html += '</div>';
+        return html;
+      },
+
+      escapeHtml(s) {
+        if (!s) return '';
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      },
+
+      copySessionId() {
+        if (this.currentSessionId) {
+          navigator.clipboard.writeText(this.currentSessionId).catch(() => {});
+        }
+      },
+    };
+  });
+
+  window.__ot_nav = (id) => {
+    const el = document.querySelector('[x-data="app"]');
+    if (el && el._x_dataStack && el._x_dataStack[0]) {
+      el._x_dataStack[0].openDetail(id);
+    }
+  };
+});

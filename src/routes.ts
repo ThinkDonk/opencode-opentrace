@@ -46,20 +46,6 @@ register("GET", "/api/sessions/:id/children", getChildren);
 register("GET", "/api/sessions/:id/steps", getSteps);
 register("GET", "/api/stats", getStats);
 
-// Root route - placeholder HTML
-register("GET", "/", () =>
-  new Response(
-    `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>OpenCode OpenTrace</title></head>
-<body style="font-family:sans-serif;padding:2rem;">
-<h1>OpenCode OpenTrace</h1>
-<p>Server is running. Frontend coming in step 6.</p>
-<p>Try: <a href="/api/_ping">/api/_ping</a></p>
-</body></html>`,
-    { headers: { "Content-Type": "text/html; charset=utf-8" } }
-  )
-);
-
 export async function handleRequest(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const pathname = url.pathname;
@@ -83,5 +69,14 @@ export async function handleRequest(req: Request): Promise<Response> {
     }
   }
 
+  const filePath = pathname === "/" ? "/index.html" : pathname;
+  const file = Bun.file("public" + filePath);
+  if (await file.exists()) {
+    return new Response(file);
+  }
+  const indexFile = Bun.file("public/index.html");
+  if (await indexFile.exists()) {
+    return new Response(indexFile);
+  }
   return Response.json({ error: "Not Found" }, { status: 404 });
 }

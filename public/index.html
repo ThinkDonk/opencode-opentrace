@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" x-data="app" x-init="init()">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title x-text="t('app.title')">OpenCode OpenTrace</title>
+<link rel="stylesheet" href="styles.css">
+<script src="i18n/zh.js"></script>
+<script src="i18n/en.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.0/dist/cdn.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+
+<header>
+  <h1 x-text="t('app.title')"></h1>
+  <nav aria-label="Main navigation">
+    <button @click="setTab('overview')" :class="{active:tab==='overview'}" x-text="t('nav.overview')"></button>
+    <button @click="setTab('sessions')" :class="{active:tab==='sessions'}" x-text="t('nav.sessions')"></button>
+    <button x-show="tab==='detail'" class="active" x-text="t('nav.detail')"></button>
+  </nav>
+  <div class="lang-wrap">
+    <select x-model="lang" @change="setLang(lang)" aria-label="Language">
+      <option value="zh" x-text="t('lang.zh')"></option>
+      <option value="en" x-text="t('lang.en')"></option>
+    </select>
+  </div>
+</header>
+
+<div class="error-banner" x-show="error" @click="error=null" style="cursor:pointer">
+  <span x-text="error"></span><button aria-label="Dismiss">&times;</button>
+</div>
+
+<main>
+<div x-show="loading" class="spinner" aria-label="Loading"></div>
+
+<!-- OVERVIEW TAB -->
+<section x-show="tab==='overview'" x-cloak>
+  <div class="filters-row">
+    <select x-model="selectedProjectId" @change="loadOverview()" aria-label="Project filter">
+      <option value="" x-text="t('filter.project_all')"></option>
+      <template x-for="p in projects" :key="p.id">
+        <option :value="p.id" x-text="p.directory"></option>
+      </template>
+    </select>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label" x-text="t('overview.stat_sessions')"></div>
+      <div class="stat-value" x-text="stats ? fmtNumber(stats.totals.sessions) : '-'"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" x-text="t('overview.stat_cost')"></div>
+      <div class="stat-value" x-text="stats ? fmtCost(stats.totals.cost) : '-'"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" x-text="t('overview.stat_tokens')"></div>
+      <div class="stat-value" x-text="stats ? fmtNumber(stats.totals.tokens.total) : '-'"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" x-text="t('overview.stat_subagent_calls')"></div>
+      <div class="stat-value" x-text="stats ? fmtNumber(stats.subagent_calls) : '-'"></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h2 x-text="t('overview.chart_daily_cost')"></h2>
+      <canvas id="daily-cost-chart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2 x-text="t('overview.chart_model_usage')"></h2>
+      <canvas id="model-usage-chart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <h2 x-text="t('overview.table_top_tools')"></h2>
+    <table aria-label="Top tools">
+      <thead><tr>
+        <th x-text="t('overview.col_tool')"></th>
+        <th x-text="t('overview.col_count')"></th>
+      </tr></thead>
+      <tbody>
+        <template x-for="tool in (stats ? stats.top_tools : [])" :key="tool.name">
+          <tr><td x-text="tool.name"></td><td x-text="fmtNumber(tool.count)"></td></tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- SESSIONS TAB -->
+<section x-show="tab==='sessions'" x-cloak>
+  <div class="filters-row">
+    <input type="text" x-model="sessionFilter.search" @input="sessionFilter.page=0;loadSessions()" :placeholder="t('filter.search_placeholder')">
+    <select x-model="sessionFilter.project_id" @change="sessionFilter.page=0;loadSessions()" aria-label="Project filter">
+      <option value="" x-text="t('filter.project_all')"></option>
+      <template x-for="p in projects" :key="p.id">
+        <option :value="p.id" x-text="p.directory"></option>
+      </template>
+    </select>
+    <label>
+      <input type="checkbox" x-model="sessionFilter.parent_only" @change="sessionFilter.page=0;loadSessions()">
+      <span x-text="t('filter.parent_only')"></span>
+    </label>
+    <label>
+      <span x-text="t('filter.page_size')"></span>
+      <input type="number" x-model="sessionFilter.pageSize" @change="sessionFilter.page=0;loadSessions()" min="10" max="200" step="10">
+    </label>
+  </div>
+
+  <table aria-label="Sessions">
+    <thead><tr>
+      <th x-text="t('sessions.col_title')"></th>
+      <th x-text="t('sessions.col_project')"></th>
+      <th x-text="t('sessions.col_agent')"></th>
+      <th x-text="t('sessions.col_model')"></th>
+      <th x-text="t('sessions.col_created')"></th>
+      <th class="text-right" x-text="t('sessions.col_cost')"></th>
+      <th class="text-right" x-text="t('sessions.col_tokens')"></th>
+    </tr></thead>
+    <tbody>
+      <template x-for="s in sessions" :key="s.id">
+        <tr class="clickable" @click="openDetail(s.id)">
+          <td class="truncate" x-text="s.title||'...'"></td>
+          <td class="truncate text-muted" x-text="shortenPath(s.directory)"></td>
+          <td><span class="badge" :class="'badge-'+(s.agent||'default')" x-text="s.agent||t('common.unknown')"></span></td>
+          <td class="text-muted" x-text="s.model?.id||s.model||t('common.unknown')"></td>
+          <td class="text-muted" x-text="fmtTime(s.time_created)"></td>
+          <td class="text-right mono" x-text="fmtCost(s.cost)"></td>
+          <td class="text-right mono" x-text="fmtNumber(s.tokens?.total)"></td>
+        </tr>
+      </template>
+      <tr x-show="sessions.length===0&&!loading">
+        <td colspan="7" class="text-muted" style="text-align:center;padding:2rem" x-text="t('sessions.empty')"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="pagination" x-show="sessionTotal>0">
+    <button @click="goToPage(sessionFilter.page-1)" :disabled="sessionFilter.page<=0" x-text="t('sessions.prev')"></button>
+    <span x-text="t('sessions.page_info').replace('{page}',sessionFilter.page+1).replace('{total}',Math.ceil(sessionTotal/sessionFilter.pageSize)||1)"></span>
+    <button @click="goToPage(sessionFilter.page+1)" :disabled="(sessionFilter.page+1)*sessionFilter.pageSize>=sessionTotal" x-text="t('sessions.next')"></button>
+  </div>
+</section>
+
+<!-- DETAIL TAB -->
+<section x-show="tab==='detail'" x-cloak>
+  <button class="back-btn" @click="setTab('sessions')" x-text="t('common.back_to_list')"></button>
+
+  <template x-if="detail">
+    <div>
+      <div class="detail-header">
+        <h2 x-text="detail.title"></h2>
+        <div class="detail-meta">
+          <div class="meta-item"><span x-text="t('detail.label_agent')+':'"></span><strong x-text="detail.agent||t('common.unknown')"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_model')+':'"></span><strong x-text="detail.model?.id||detail.model||t('common.unknown')"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_created')+':'"></span><strong x-text="fmtTime(detail.time_created)"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_cost')+':'"></span><strong x-text="fmtCost(detail.cost)"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_tokens')+':'"></span><strong x-text="fmtNumber(detail.tokens?.total)"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_children')+':'"></span><strong x-text="detail.children_count"></strong></div>
+          <div class="meta-item" x-show="detail.parent_id">
+            <span x-text="t('detail.label_parent')+':'"></span>
+            <a href="#" @click.prevent="openDetail(detail.parent_id)" class="mono" x-text="truncate(detail.parent_id,20)"></a>
+          </div>
+        </div>
+        <div class="gap-1 mt-1">
+          <span class="mono text-muted" style="font-size:0.75rem" x-text="currentSessionId"></span>
+          <button class="copy-btn" @click="copySessionId()" x-text="t('detail.copy_id')"></button>
+        </div>
+      </div>
+
+      <!-- Subagent Tree -->
+      <div class="section" :class="{open:detailSection==='tree'}">
+        <div class="section-header" @click="detailSection=detailSection==='tree'?'':'tree'">
+          <span x-text="t('detail.title_tree')"></span>
+          <span x-text="detailSection==='tree'?t('detail.collapse'):t('detail.expand')"></span>
+        </div>
+        <div class="section-body">
+          <template x-if="detailTree">
+            <div x-html="renderTree(detailTree)"></div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="section" :class="{open:detailSection==='messages'}">
+        <div class="section-header" @click="detailSection=detailSection==='messages'?'':'messages'">
+          <span x-text="t('detail.title_messages')"></span>
+          <span x-text="detailSection==='messages'?t('detail.collapse'):t('detail.expand')"></span>
+        </div>
+        <div class="section-body">
+          <template x-for="(msg,mi) in detailMessages" :key="msg.id">
+            <div class="msg-row">
+              <div class="msg-header" @click="toggleMessage(mi)">
+                <span class="badge" :class="msg.role==='user'?'badge-user':'badge-assistant'" x-text="msg.role==='user'?t('detail.role_user'):t('detail.role_assistant')"></span>
+                <span class="msg-time" x-text="fmtTime(msg.time_created)"></span>
+              </div>
+              <div class="msg-body" :class="{open:expandedMessages[mi]}">
+                <template x-for="(part,pi) in msg.parts" :key="pi">
+                  <div class="part-item">
+                    <div class="part-type" x-text="part.type"></div>
+                    <template x-if="part.type==='text'">
+                      <div class="part-content" :class="{expanded:expandedParts[mi+'_'+pi]}" x-text="expandedParts[mi+'_'+pi]?part.data:truncate(part.data,200)"></div>
+                    </template>
+                    <template x-if="part.type==='text'&&part.data&&part.data.length>200">
+                      <span class="expand-link" @click="togglePart(mi,pi)" x-text="expandedParts[mi+'_'+pi]?t('detail.collapse'):t('detail.expand')"></span>
+                    </template>
+                    <template x-if="part.type==='reasoning'">
+                      <div class="part-content part-reasoning" x-text="part.data"></div>
+                    </template>
+                    <template x-if="part.type==='tool'">
+                      <div>
+                        <span class="badge badge-tool" x-text="part.tool||'?'"></span>
+                        <span class="badge" :class="part.status==='success'?'badge-success':(part.status==='error'?'badge-error':'badge-warn')" x-text="part.status"></span>
+                        <div class="part-json mt-1" x-text="JSON.stringify(part.input,null,2)" x-show="part.input"></div>
+                        <div class="part-json mt-1" x-text="JSON.stringify(part.output,null,2)" x-show="part.output"></div>
+                      </div>
+                    </template>
+                    <template x-if="part.type==='step-start'">
+                      <div class="step-sep"><span x-text="'▶ Step '+part.index+' start'"></span></div>
+                    </template>
+                    <template x-if="part.type==='step-finish'">
+                      <div class="step-sep step-finish"><span x-text="'■ Step '+part.index+' finish ('+part.reason+')'"></span></div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div class="section" :class="{open:detailSection==='steps'}">
+        <div class="section-header" @click="detailSection=detailSection==='steps'?'':'steps'">
+          <span x-text="t('detail.title_steps')"></span>
+          <span x-text="detailSection==='steps'?t('detail.collapse'):t('detail.expand')"></span>
+        </div>
+        <div class="section-body">
+          <table aria-label="Steps">
+            <thead><tr>
+              <th x-text="t('detail.step_index')"></th>
+              <th x-text="t('detail.step_duration')"></th>
+              <th x-text="t('detail.step_reason')"></th>
+              <th class="text-right" x-text="t('detail.step_cost')"></th>
+              <th class="text-right" x-text="t('detail.step_tokens')"></th>
+              <th class="text-right" x-text="t('detail.step_tools')"></th>
+            </tr></thead>
+            <tbody>
+              <template x-for="st in detailSteps" :key="st.index">
+                <tr>
+                  <td class="mono" x-text="st.index"></td>
+                  <td x-text="(st.duration_ms/1000).toFixed(1)+'s'"></td>
+                  <td x-text="st.reason||'-'"></td>
+                  <td class="text-right mono" x-text="fmtCost(st.cost)"></td>
+                  <td class="text-right mono" x-text="fmtNumber(st.tokens?.total)"></td>
+                  <td class="text-right mono" x-text="st.tool_calls?.length||0"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+</section>
+
+</main>
+</body>
+</html>
