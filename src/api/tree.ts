@@ -1,5 +1,5 @@
 import type { RouteHandler } from "../routes.ts";
-import { getDb } from "../db.ts";
+import { getDb, type QueryParams } from "../db.ts";
 
 interface TreeNodeRow {
   id: string;
@@ -58,7 +58,7 @@ export const getChildren: RouteHandler = (_req, params) => {
     return Response.json({ error: "session not found" }, { status: 404 });
   }
 
-  const rows = db.query<TreeNodeRow, any>(`
+  const rows = db.query<TreeNodeRow, QueryParams>(`
     WITH RECURSIVE descendants(id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, time_updated, depth) AS (
       SELECT id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, time_updated, 0
       FROM session WHERE id = $id

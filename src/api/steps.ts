@@ -1,5 +1,5 @@
 import type { RouteHandler } from "../routes.ts";
-import { getDb } from "../db.ts";
+import { getDb, type QueryParams } from "../db.ts";
 
 interface PartRow {
   id: string;

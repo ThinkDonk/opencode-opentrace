@@ -93,12 +93,12 @@ export const getTraceLogs: RouteHandler = () => {
 export const getTraceDetail: RouteHandler = (req, params) => {
   const filename = params.filename;
 
-  if (
-    !filename ||
-    filename.includes("..") ||
-    filename.includes("/") ||
-    filename.includes("\\")
-  ) {
+  if (!filename) {
+    return Response.json({ error: "Invalid filename" }, { status: 400 });
+  }
+
+  const resolved = path.resolve(TRACE_DIR, filename);
+  if (!resolved.startsWith(TRACE_DIR + path.sep) && resolved !== TRACE_DIR) {
     return Response.json({ error: "Invalid filename" }, { status: 400 });
   }
 

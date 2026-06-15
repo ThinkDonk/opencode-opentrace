@@ -1,5 +1,5 @@
 import type { RouteHandler } from "../routes.ts";
-import { getDb } from "../db.ts";
+import { getDb, type QueryParams } from "../db.ts";
 
 interface TotalsRow {
   total_sessions: number;
@@ -25,7 +25,7 @@ export const getStats: RouteHandler = (req) => {
   const projectFilter = projectId ? "WHERE project_id = $projectId" : "";
   const params: Record<string, string> = projectId ? { $projectId: projectId } : {};
 
-  const totals = db.query<TotalsRow, any>(`
+  const totals = db.query<TotalsRow, QueryParams>(`
     SELECT
       COUNT(*) AS total_sessions,
       COALESCE(SUM(cost), 0) AS total_cost,
@@ -35,17 +35,17 @@ export const getStats: RouteHandler = (req) => {
       COALESCE(SUM(tokens_cache_read), 0) AS total_cache_read,
       COALESCE(SUM(tokens_cache_write), 0) AS total_cache_write
     FROM session ${projectFilter}
-  `).get(params as any) ?? FALLBACK_TOTALS;
+  `).get(params) ?? FALLBACK_TOTALS;
 
-  const subagentRow = db.query<{ n: number }, any>(`
+  const subagentRow = db.query<{ n: number }, QueryParams>(`
     SELECT COUNT(*) AS n FROM session
     WHERE parent_id IS NOT NULL
     ${projectId ? "AND project_id = $projectId" : ""}
-  `).get(params as any) as { n: number } | undefined;
+  `).get(params) as { n: number } | undefined;
 
   const modelRows = db.query<{
     model: string | null; cost: number; sessions: number;
-  }, any>(`
+  }, QueryParams>(`
     SELECT
       model,
       COALESCE(SUM(cost), 0) AS cost,
@@ -54,7 +54,7 @@ export const getStats: RouteHandler = (req) => {
     GROUP BY model
     HAVING model IS NOT NULL
     ORDER BY cost DESC
-  `).all(params as any) as { model: string | null; cost: number; sessions: number }[];
+  `).all(params) as { model: string | null; cost: number; sessions: number }[];
 
   const modelUsage = modelRows.map((r) => {
     let parsed: { id?: string; providerID?: string } = {};
@@ -67,7 +67,7 @@ export const getStats: RouteHandler = (req) => {
     };
   });
 
-  const dailyRows = db.query<{ date: string; cost: number; sessions: number }, any>(`
+  const dailyRows = db.query<{ date: string; cost: number; sessions: number }, QueryParams>(`
     SELECT
       strftime('%Y-%m-%d', time_created / 1000, 'unixepoch') AS date,
       COALESCE(SUM(cost), 0) AS cost,
@@ -76,9 +76,9 @@ export const getStats: RouteHandler = (req) => {
     GROUP BY date
     ORDER BY date DESC
     LIMIT 30
-  `).all(params as any) as { date: string; cost: number; sessions: number }[];
+  `).all(params) as { date: string; cost: number; sessions: number }[];
 
-  const toolRows = db.query<{ name: string; count: number }, any>(`
+  const toolRows = db.query<{ name: string; count: number }, QueryParams>(`
     SELECT
       json_extract(p.data, '$.tool') AS name,
       COUNT(*) AS count
@@ -89,7 +89,7 @@ export const getStats: RouteHandler = (req) => {
     HAVING name IS NOT NULL
     ORDER BY count DESC
     LIMIT 10
-  `).all(params as any) as { name: string; count: number }[];
+  `).all(params) as { name: string; count: number }[];
 
   return Response.json({
     total_sessions: totals.total_sessions,

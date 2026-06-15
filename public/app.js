@@ -97,6 +97,9 @@ document.addEventListener('alpine:init', () => {
       setTab(tab) {
         this.tab = tab;
         this.error = null;
+        if (tab !== 'overview') {
+          this.destroyCharts();
+        }
         if (tab === 'overview') {
           this.$nextTick(() => { if (this.stats) this.renderCharts(); });
         }
@@ -480,8 +483,6 @@ document.addEventListener('alpine:init', () => {
 
   window.__ot_nav = (id) => {
     const el = document.querySelector('[x-data="app"]');
-    if (el && el._x_dataStack && el._x_dataStack[0]) {
-      el._x_dataStack[0].openDetail(id);
-    }
+    if (el) Alpine.$data(el).openDetail(id);
   };
 });

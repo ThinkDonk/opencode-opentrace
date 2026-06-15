@@ -14,6 +14,8 @@ export interface DbInfo {
  *   2. Standard path: <xdg-data>/opencode/opencode.db
  *   3. Channel db fallback: scan <xdg-data>/opencode/ for opencode-*.db
  */
+export type QueryParams = Record<string, string | number | null>;
+
 export function resolveDbPath(): DbInfo {
   if (!xdgData) {
     throw new Error("Cannot determine XDG data directory. Is HOME set?");

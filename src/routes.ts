@@ -35,10 +35,6 @@ function register(method: string, path: string, handler: RouteHandler) {
 // === Route registration ===
 register("GET", "/api/_ping", ping);
 
-// Placeholder for future endpoints (return 404 for now)
-const notImplemented: RouteHandler = () =>
-  Response.json({ error: "Not implemented yet" }, { status: 501 });
-
 register("GET", "/api/projects", listProjects);
 register("GET", "/api/sessions", listSessions);
 register("GET", "/api/sessions/:id", getSession);

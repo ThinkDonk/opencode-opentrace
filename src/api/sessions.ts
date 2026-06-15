@@ -1,5 +1,5 @@
 import type { RouteHandler } from "../routes.ts";
-import { getDb } from "../db.ts";
+import { getDb, type QueryParams } from "../db.ts";
 
 interface SessionRow {
   id: string;
@@ -67,16 +67,18 @@ export const listSessions: RouteHandler = (req) => {
   const offset = Math.max(Number(url.searchParams.get("offset") ?? 0), 0);
 
   const where: string[] = [];
-  const params: Record<string, string | number> = {};
+  const params: QueryParams = {};
 
   if (search) { where.push("(s.title LIKE $search OR s.directory LIKE $search)"); params.$search = `%${search}%`; }
   if (directory) { where.push("s.directory = $directory"); params.$directory = directory; }
   if (projectId) { where.push("s.project_id = $projectId"); params.$projectId = projectId; }
   if (parentOnly) { where.push("s.parent_id IS NULL"); }
+  params.$limit = limit;
+  params.$offset = offset;
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const rows = db.query<SessionRow, any>(`
+  const rows = db.query<SessionRow, QueryParams>(`
     SELECT
       s.id, s.project_id, s.parent_id, s.directory, s.title, s.agent, s.model,
       s.cost, s.tokens_input, s.tokens_output, s.tokens_reasoning,
@@ -87,12 +89,12 @@ export const listSessions: RouteHandler = (req) => {
     FROM session s
     ${whereSql}
     ORDER BY s.time_created DESC
-    LIMIT ${limit} OFFSET ${offset}
-  `).all(params as any) as SessionRow[];
+    LIMIT $limit OFFSET $offset
+  `).all(params) as SessionRow[];
 
-  const totalRow = db.query<{ n: number }, any>(`
+  const totalRow = db.query<{ n: number }, QueryParams>(`
     SELECT COUNT(*) AS n FROM session s ${whereSql}
-  `).get(params as any) as { n: number } | undefined;
+  `).get(params) as { n: number } | undefined;
 
   return Response.json({
     sessions: rows.map(serializeSession),
