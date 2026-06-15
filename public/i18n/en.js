@@ -62,5 +62,8 @@ window.I18N_EN = {
   'common.loading': 'Loading...',
   'common.refresh': 'Refresh',
   'common.back_to_list': 'Back to list',
-  'common.unknown': 'Unknown'
+  'common.unknown': 'Unknown',
+  'sessions.export_json': 'Export JSON',
+  'detail.export_json': 'Export JSON',
+  'detail.export_markdown': 'Export Markdown'
 };

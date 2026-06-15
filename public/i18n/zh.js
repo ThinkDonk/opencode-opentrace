@@ -62,5 +62,8 @@ window.I18N_ZH = {
   'common.loading': '加载中...',
   'common.refresh': '刷新',
   'common.back_to_list': '返回列表',
-  'common.unknown': '未知'
+  'common.unknown': '未知',
+  'sessions.export_json': '导出JSON',
+  'detail.export_json': '导出JSON',
+  'detail.export_markdown': '导出Markdown'
 };

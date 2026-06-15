@@ -114,6 +114,7 @@
       <input type="number" x-model="sessionFilter.pageSize" @change="sessionFilter.page=0;loadSessions()" min="10" max="200" step="10">
     </label>
     <button class="refresh-btn" @click="loadSessions()" :disabled="loading" x-text="t('common.refresh')"></button>
+    <button class="refresh-btn" @click="exportSessionsJson()" x-text="t('sessions.export_json')"></button>
   </div>
 
   <table aria-label="Sessions">
@@ -181,6 +182,8 @@
         <div class="gap-1 mt-1">
           <span class="mono text-muted" style="font-size:0.75rem" x-text="currentSessionId"></span>
           <button class="copy-btn" @click="copySessionId()" x-text="t('detail.copy_id')"></button>
+          <button class="refresh-btn" @click="exportSessionJson()" x-text="t('detail.export_json')"></button>
+          <button class="refresh-btn" @click="exportSessionMarkdown()" x-text="t('detail.export_markdown')"></button>
         </div>
       </div>
 

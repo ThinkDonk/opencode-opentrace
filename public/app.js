@@ -297,6 +297,95 @@ document.addEventListener('alpine:init', () => {
           navigator.clipboard.writeText(this.currentSessionId).catch(() => {});
         }
       },
+
+      downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+
+      async exportSessionsJson() {
+        try {
+          const f = this.sessionFilter;
+          const params = new URLSearchParams();
+          if (f.search) params.set('search', f.search);
+          if (f.project_id) params.set('project_id', f.project_id);
+          if (f.parent_only) params.set('parent_only', '1');
+          params.set('limit', '5000');
+          params.set('offset', '0');
+          const res = await fetch('/api/sessions?' + params.toString());
+          if (!res.ok) throw new Error(res.statusText);
+          const data = await res.json();
+          const date = new Date().toISOString().slice(0, 10);
+          this.downloadFile(`opentrace-sessions-${date}.json`, JSON.stringify(data, null, 2), 'application/json');
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        }
+      },
+
+      exportSessionJson() {
+        if (!this.detail) return;
+        const data = {
+          session: this.detail,
+          messages: this.detailMessages,
+          tree: this.detailTree,
+          steps: this.detailSteps,
+        };
+        const id = this.currentSessionId.slice(0, 8);
+        this.downloadFile(`opentrace-session-${id}.json`, JSON.stringify(data, null, 2), 'application/json');
+      },
+
+      exportSessionMarkdown() {
+        if (!this.detail) return;
+        const s = this.detail;
+        let md = `# ${this.escapeMd(s.title || 'Untitled')}\n\n`;
+        md += `**Agent**: ${s.agent || '-'} | **Model**: ${s.model?.id || s.model || '-'} | **Cost**: ${this.fmtCost(s.cost)} | **Duration**: ${this.fmtDuration(this.detailDuration)}\n`;
+        md += `**Created**: ${this.fmtTime(s.time_created)}\n\n---\n\n## Messages\n\n`;
+
+        for (const msg of this.detailMessages) {
+          const isUser = msg.role === 'user';
+          md += `### ${isUser ? '👤 User' : '🤖 Assistant'}\n\n`;
+
+          if (msg.parts) {
+            for (const part of msg.parts) {
+              const d = part.data || {};
+              if (part.type === 'text' && d.text) {
+                md += `${d.text}\n\n`;
+              } else if (part.type === 'reasoning' && d.text) {
+                md += `> ${d.text.replace(/\n/g, '\n> ')}\n\n`;
+              } else if (part.type === 'tool') {
+                md += `**🔧 Tool: ${d.tool || '?'}** — ${d.state?.status || '?'}\n`;
+                if (d.state?.input) md += `- Input:\n\`\`\`json\n${JSON.stringify(d.state.input, null, 2)}\n\`\`\`\n`;
+                if (d.state?.output) md += `- Output:\n\`\`\`json\n${JSON.stringify(d.state.output, null, 2)}\n\`\`\`\n`;
+                md += '\n';
+              } else if (part.type === 'step-start') {
+                md += `▶ **Step start**\n\n`;
+              } else if (part.type === 'step-finish') {
+                md += `■ **Step finish** — reason: ${d.reason || '-'}, cost: ${this.fmtCost(d.cost)}\n\n`;
+              } else if (part.type === 'file' && d.filename) {
+                md += `📎 File: ${d.filename}\n\n`;
+              }
+            }
+          }
+          md += '---\n\n';
+        }
+
+        if (s.children_count > 0) {
+          md += `*(${s.children_count} sub-agents)*\n`;
+        }
+
+        const id = this.currentSessionId.slice(0, 8);
+        this.downloadFile(`opentrace-session-${id}.md`, md, 'text/markdown');
+      },
+
+      escapeMd(s) {
+        if (!s) return '';
+        return s.replace(/([#*_[\]`>|\\])/g, '\\$1');
+      },
     };
   });
 
