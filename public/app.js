@@ -260,6 +260,7 @@ document.addEventListener('alpine:init', () => {
         html += '<div class="node-row">';
         html += '<a href="#" onclick="window.__ot_nav(\'' + node.id + '\');return false">' + this.escapeHtml(node.title || node.id) + '</a>';
         if (node.agent) html += '<span class="badge ' + badgeClass + '">' + this.escapeHtml(node.agent) + '</span>';
+        html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtTime(node.time_created) + '</span>';
         html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtCost(node.cost) + '</span>';
         html += '</div>';
         if (node.children && node.children.length) {
