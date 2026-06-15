@@ -119,10 +119,12 @@
     </label>
     <button class="refresh-btn" @click="loadSessions()" :disabled="loading" x-text="t('common.refresh')"></button>
     <button class="refresh-btn" @click="exportSessionsJson()" x-text="t('sessions.export_json')"></button>
+    <button class="refresh-btn" @click="toggleCompare()" x-text="compareMode?t('compare.cancel'):t('compare.start')"></button>
   </div>
 
   <table aria-label="Sessions">
     <thead><tr>
+      <th x-show="compareMode" width="30"></th>
       <th x-text="t('sessions.col_title')"></th>
       <th x-text="t('sessions.col_project')"></th>
       <th x-text="t('sessions.col_agent')"></th>
@@ -137,6 +139,7 @@
     <tbody>
       <template x-for="s in sessions" :key="s.id">
         <tr class="clickable" @click="openDetail(s.id)">
+          <td x-show="compareMode"><input type="checkbox" :checked="compareIds.includes(s.id)" @change="toggleCompareSelect(s.id)" :disabled="!compareIds.includes(s.id)&&compareIds.length>=3" @click.stop></td>
           <td class="truncate" x-text="s.title||'...'"></td>
           <td class="truncate text-muted" x-text="shortenPath(s.directory)"></td>
           <td><span class="badge" :class="'badge-'+(s.agent||'default')" x-text="s.agent||t('common.unknown')"></span></td>
@@ -150,7 +153,7 @@
         </tr>
       </template>
       <tr x-show="sessions.length===0&&!loading">
-        <td colspan="10" class="text-muted" style="text-align:center;padding:2rem" x-text="t('sessions.empty')"></td>
+        <td colspan="11" class="text-muted" style="text-align:center;padding:2rem" x-text="t('sessions.empty')"></td>
       </tr>
     </tbody>
   </table>
@@ -159,6 +162,11 @@
     <button @click="goToPage(sessionFilter.page-1)" :disabled="sessionFilter.page<=0" x-text="t('sessions.prev')"></button>
     <span x-text="t('sessions.page_info').replace('{page}',sessionFilter.page+1).replace('{total}',Math.ceil(sessionTotal/sessionFilter.pageSize)||1)"></span>
     <button @click="goToPage(sessionFilter.page+1)" :disabled="(sessionFilter.page+1)*sessionFilter.pageSize>=sessionTotal" x-text="t('sessions.next')"></button>
+  </div>
+
+  <div class="compare-bar" x-show="compareMode&&compareIds.length>=2">
+    <span x-text="t('compare.selected').replace('{n}',compareIds.length)"></span>
+    <button class="refresh-btn" @click="doCompare()" x-text="t('compare.go')"></button>
   </div>
 </section>
 
@@ -292,6 +300,76 @@
       </div>
     </div>
   </template>
+</section>
+
+<!-- COMPARE TAB -->
+<section x-show="tab==='compare'" x-cloak>
+  <button class="back-btn" @click="tab='sessions'" x-text="t('common.back_to_list')"></button>
+  <h2 x-text="t('compare.title')"></h2>
+  <div class="compare-table-wrap" x-show="getCompareSessions().length>=2">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th x-text="t('compare.dimension')"></th>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <th>
+              <a href="#" @click.prevent="openDetail(s.id)" x-text="s.title||s.id"></a>
+            </th>
+          </template>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td x-text="t('detail.label_agent')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td x-text="s.agent||t('common.unknown')"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('detail.label_model')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td x-text="s.model?.id||s.model||t('common.unknown')"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('detail.label_duration')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td x-text="fmtDuration(s.time_updated&&s.time_created?s.time_updated-s.time_created:null)"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('detail.label_cost')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td class="mono" x-text="fmtCost(s.cost)"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('detail.label_tokens')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td class="mono" x-text="fmtNumber(s.tokens?(s.tokens.input||0)+(s.tokens.output||0)+(s.tokens.reasoning||0)+(s.tokens.cache_read||0)+(s.tokens.cache_write||0):0)"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('sessions.col_messages')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td class="mono" x-text="s.message_count||0"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('sessions.col_children')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td class="mono" x-text="s.children_count||0"></td>
+          </template>
+        </tr>
+        <tr>
+          <td x-text="t('detail.label_created')"></td>
+          <template x-for="s in getCompareSessions()" :key="s.id">
+            <td class="text-muted" x-text="fmtTime(s.time_created)"></td>
+          </template>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 </main>

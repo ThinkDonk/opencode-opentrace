@@ -6,6 +6,8 @@ document.addEventListener('alpine:init', () => {
       lang: 'zh',
       theme: 'light',
       tab: 'overview',
+      compareMode: false,
+      compareIds: [],
       loading: false,
       error: null,
       selectedProjectId: '',
@@ -93,6 +95,9 @@ document.addEventListener('alpine:init', () => {
           this.$nextTick(() => { if (this.stats) this.renderCharts(); });
         }
         if (tab === 'sessions' && this.sessions.length === 0) {
+          this.loadSessions();
+        }
+        if (tab === 'compare' && this.sessions.length === 0) {
           this.loadSessions();
         }
       },
@@ -253,6 +258,36 @@ document.addEventListener('alpine:init', () => {
       agentBadgeColor(agent) {
         const map = { build: 'badge-build', task: 'badge-task', plan: 'badge-plan' };
         return map[agent] || 'badge-agent';
+      },
+
+      toggleCompare() {
+        this.compareMode = !this.compareMode;
+        this.compareIds = [];
+      },
+
+      toggleCompareSelect(id) {
+        const idx = this.compareIds.indexOf(id);
+        if (idx >= 0) {
+          this.compareIds.splice(idx, 1);
+        } else {
+          if (this.compareIds.length >= 3) return;
+          this.compareIds.push(id);
+        }
+      },
+
+      async doCompare() {
+        if (this.compareIds.length < 2) return;
+        const missing = this.compareIds.some(id => !this.sessions.find(s => s.id === id));
+        if (missing) {
+          this.sessionFilter.page = 0;
+          this.sessionFilter.pageSize = 200;
+          await this.loadSessions();
+        }
+        this.tab = 'compare';
+      },
+
+      getCompareSessions() {
+        return this.sessions.filter(s => this.compareIds.includes(s.id));
       },
 
       shortenPath(p) {

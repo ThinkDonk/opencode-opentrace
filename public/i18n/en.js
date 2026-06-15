@@ -67,5 +67,11 @@ window.I18N_EN = {
   'detail.export_json': 'Export JSON',
   'detail.export_markdown': 'Export Markdown',
   'theme.dark': 'Dark Mode',
-  'theme.light': 'Light Mode'
+  'theme.light': 'Light Mode',
+  'compare.start': 'Compare',
+  'compare.cancel': 'Cancel',
+  'compare.selected': '{n} selected',
+  'compare.go': 'Compare',
+  'compare.title': 'Session Comparison',
+  'compare.dimension': 'Dimension'
 };

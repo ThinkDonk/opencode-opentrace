@@ -67,5 +67,11 @@ window.I18N_ZH = {
   'detail.export_json': '导出JSON',
   'detail.export_markdown': '导出Markdown',
   'theme.dark': '暗色模式',
-  'theme.light': '亮色模式'
+  'theme.light': '亮色模式',
+  'compare.start': '对比',
+  'compare.cancel': '取消对比',
+  'compare.selected': '已选 {n} 个',
+  'compare.go': '开始对比',
+  'compare.title': '会话对比',
+  'compare.dimension': '维度'
 };
