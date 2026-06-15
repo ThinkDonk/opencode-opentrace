@@ -5,6 +5,7 @@ import { getStats } from "./api/stats.ts";
 import { getMessages } from "./api/messages.ts";
 import { getChildren } from "./api/tree.ts";
 import { getSteps } from "./api/steps.ts";
+import { getTraceLogs, getTraceDetail } from "./api/trace.ts";
 
 export type RouteHandler = (req: Request, params: Record<string, string>) => Response | Promise<Response>;
 
@@ -45,6 +46,8 @@ register("GET", "/api/sessions/:id/messages", getMessages);
 register("GET", "/api/sessions/:id/children", getChildren);
 register("GET", "/api/sessions/:id/steps", getSteps);
 register("GET", "/api/stats", getStats);
+register("GET", "/api/trace/logs", getTraceLogs);
+register("GET", "/api/trace/logs/:filename", getTraceDetail);
 
 export async function handleRequest(req: Request): Promise<Response> {
   const url = new URL(req.url);

@@ -4,6 +4,7 @@ window.I18N_EN = {
   'nav.overview': 'Overview',
   'nav.sessions': 'Sessions',
   'nav.detail': 'Detail',
+  'nav.trace': 'Trace',
   'lang.zh': '中文',
   'lang.en': 'English',
   'filter.project_all': 'All Projects',
@@ -73,5 +74,12 @@ window.I18N_EN = {
   'compare.selected': '{n} selected',
   'compare.go': 'Compare',
   'compare.title': 'Session Comparison',
-  'compare.dimension': 'Dimension'
+  'compare.dimension': 'Dimension',
+  'trace.unavailable': 'No trace logs found',
+  'trace.unavailable_hint': 'Set OPENCODE_DIRECT_TRACE=1 before running opencode to generate logs',
+  'trace.select_file': 'Select log file',
+  'trace.filter_type': 'Filter event type',
+  'trace.col_time': 'Time',
+  'trace.col_type': 'Type',
+  'trace.col_data': 'Data'
 };

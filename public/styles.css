@@ -325,3 +325,17 @@ tbody tr.clickable{cursor:pointer}
 .compare-table a:hover {
   text-decoration: underline;
 }
+
+.trace-unavailable {
+  text-align: center;
+  padding: 3rem;
+}
+.trace-data pre {
+  margin: 0;
+  font-size: 0.75rem;
+  max-height: 200px;
+  overflow: auto;
+  background: var(--json-bg);
+  padding: 0.5rem;
+  border-radius: 4px;
+}

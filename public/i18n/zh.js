@@ -4,6 +4,7 @@ window.I18N_ZH = {
   'nav.overview': '总览',
   'nav.sessions': '会话列表',
   'nav.detail': '会话详情',
+  'nav.trace': 'Trace',
   'lang.zh': '中文',
   'lang.en': 'English',
   'filter.project_all': '全部项目',
@@ -73,5 +74,12 @@ window.I18N_ZH = {
   'compare.selected': '已选 {n} 个',
   'compare.go': '开始对比',
   'compare.title': '会话对比',
-  'compare.dimension': '维度'
+  'compare.dimension': '维度',
+  'trace.unavailable': '未找到 Trace 日志',
+  'trace.unavailable_hint': '需要设置环境变量 OPENCODE_DIRECT_TRACE=1 后运行 opencode 才会产生日志',
+  'trace.select_file': '选择日志文件',
+  'trace.filter_type': '事件类型筛选',
+  'trace.col_time': '时间',
+  'trace.col_type': '类型',
+  'trace.col_data': '数据'
 };

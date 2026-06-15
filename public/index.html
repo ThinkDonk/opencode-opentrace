@@ -19,6 +19,7 @@
     <button @click="setTab('overview')" :class="{active:tab==='overview'}" x-text="t('nav.overview')"></button>
     <button @click="setTab('sessions')" :class="{active:tab==='sessions'}" x-text="t('nav.sessions')"></button>
     <button x-show="tab==='detail'" class="active" x-text="t('nav.detail')"></button>
+    <button @click="setTab('trace')" :class="{active:tab==='trace'}" x-text="t('nav.trace')"></button>
   </nav>
   <button class="theme-toggle" @click="setTheme(theme==='dark'?'light':'dark')" :title="theme==='dark'?t('theme.light'):t('theme.dark')">
     <span x-show="theme==='light'">🌙</span>
@@ -370,6 +371,51 @@
       </tbody>
     </table>
   </div>
+</section>
+
+<!-- TRACE TAB -->
+<section x-show="tab==='trace'" x-cloak>
+  <template x-if="!traceAvailable">
+    <div class="trace-unavailable">
+      <p x-text="t('trace.unavailable')"></p>
+      <p class="text-muted" style="font-size:0.85rem" x-text="t('trace.unavailable_hint')"></p>
+    </div>
+  </template>
+  <template x-if="traceAvailable">
+    <div>
+      <div class="filters-row">
+        <select @change="if($event.target.value)loadTraceDetail($event.target.value)" aria-label="Trace file">
+          <option value="" x-text="t('trace.select_file')"></option>
+          <template x-for="f in traceFiles" :key="f.filename">
+            <option :value="f.filename" x-text="f.filename + ' (pid:' + f.pid + ')'"></option>
+          </template>
+        </select>
+        <input type="text" x-model="traceFilter" @change="if(traceFile)loadTraceDetail(traceFile)" :placeholder="t('trace.filter_type')">
+      </div>
+
+      <template x-if="traceFile">
+        <div>
+          <p class="text-muted" style="font-size:0.85rem;margin-bottom:0.5rem" x-text="traceEvents.length + ' events'"></p>
+          <table aria-label="Trace events">
+            <thead><tr>
+              <th x-text="t('trace.col_time')"></th>
+              <th x-text="t('trace.col_type')"></th>
+              <th x-text="t('trace.col_data')"></th>
+            </tr></thead>
+            <tbody>
+              <template x-for="(ev,i) in traceEvents" :key="i">
+                <tr>
+                  <td class="mono text-muted" style="font-size:0.78rem;white-space:nowrap" x-text="ev.time"></td>
+                  <td><span class="badge badge-tool" x-text="ev.type"></span></td>
+                  <td class="trace-data"><pre x-text="JSON.stringify(ev.data,null,2)"></pre></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </div>
+  </template>
 </section>
 
 </main>

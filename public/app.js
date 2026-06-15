@@ -25,6 +25,12 @@ document.addEventListener('alpine:init', () => {
       detailSection: 'tree',
       expandedMessages: {},
       expandedParts: {},
+      traceAvailable: false,
+      traceFiles: [],
+      traceFile: null,
+      traceEvents: [],
+      traceFilter: '',
+      traceLoading: false,
 
       async init() {
         const savedTheme = localStorage.getItem('opentrace.theme');
@@ -99,6 +105,9 @@ document.addEventListener('alpine:init', () => {
         }
         if (tab === 'compare' && this.sessions.length === 0) {
           this.loadSessions();
+        }
+        if (tab === 'trace' && this.traceFiles.length === 0) {
+          this.loadTraceLogs();
         }
       },
 
@@ -434,6 +443,37 @@ document.addEventListener('alpine:init', () => {
       escapeMd(s) {
         if (!s) return '';
         return s.replace(/([#*_[\]`>|\\])/g, '\\$1');
+      },
+
+      async loadTraceLogs() {
+        this.traceLoading = true;
+        try {
+          const res = await fetch('/api/trace/logs');
+          if (!res.ok) throw new Error(res.statusText);
+          const data = await res.json();
+          this.traceAvailable = data.available;
+          this.traceFiles = data.files || [];
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        } finally {
+          this.traceLoading = false;
+        }
+      },
+
+      async loadTraceDetail(filename) {
+        this.traceLoading = true;
+        try {
+          const params = this.traceFilter ? '?type=' + encodeURIComponent(this.traceFilter) : '';
+          const res = await fetch('/api/trace/logs/' + filename + params);
+          if (!res.ok) throw new Error(res.statusText);
+          const data = await res.json();
+          this.traceFile = filename;
+          this.traceEvents = data.events || [];
+        } catch (e) {
+          this.error = this.t('error.load_failed') + ': ' + e.message;
+        } finally {
+          this.traceLoading = false;
+        }
       },
     };
   });
