@@ -51,6 +51,11 @@ document.addEventListener('alpine:init', () => {
         if (n == null || typeof n !== 'number') return '-';
         return '$' + n.toFixed(4);
       },
+      get tokensTotal() {
+        if (!this.stats || !this.stats.total_tokens) return 0;
+        const t = this.stats.total_tokens;
+        return (t.input||0) + (t.output||0) + (t.reasoning||0) + (t.cache_read||0) + (t.cache_write||0);
+      },
       setLang(lang) {
         this.lang = lang;
         localStorage.setItem('opentrace.lang', lang);
@@ -65,13 +70,16 @@ document.addEventListener('alpine:init', () => {
         if (tab === 'overview') {
           this.$nextTick(() => { if (this.stats) this.renderCharts(); });
         }
+        if (tab === 'sessions' && this.sessions.length === 0) {
+          this.loadSessions();
+        }
       },
 
       async loadProjects() {
         try {
           const res = await fetch('/api/projects');
           if (!res.ok) throw new Error(res.statusText);
-          this.projects = await res.json();
+          this.projects = (await res.json()).projects || [];
         } catch (e) {
           this.error = this.t('error.load_failed') + ': ' + e.message;
         }
@@ -190,8 +198,8 @@ document.addEventListener('alpine:init', () => {
 
         const modelCanvas = document.getElementById('model-usage-chart');
         if (modelCanvas && this.stats.model_usage && this.stats.model_usage.length) {
-          const labels = this.stats.model_usage.map(m => m.model_id || m.provider_id);
-          const data = this.stats.model_usage.map(m => m.count);
+          const labels = this.stats.model_usage.map(m => m.model || m.provider);
+          const data = this.stats.model_usage.map(m => m.sessions);
           const colors = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#f97316'];
           chartInstances.model = new Chart(modelCanvas, {
             type: 'doughnut',

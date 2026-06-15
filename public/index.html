@@ -49,15 +49,15 @@
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-label" x-text="t('overview.stat_sessions')"></div>
-      <div class="stat-value" x-text="stats ? fmtNumber(stats.totals.sessions) : '-'"></div>
+      <div class="stat-value" x-text="stats ? fmtNumber(stats.total_sessions) : '-'"></div>
     </div>
     <div class="stat-card">
       <div class="stat-label" x-text="t('overview.stat_cost')"></div>
-      <div class="stat-value" x-text="stats ? fmtCost(stats.totals.cost) : '-'"></div>
+      <div class="stat-value" x-text="stats ? fmtCost(stats.total_cost) : '-'"></div>
     </div>
     <div class="stat-card">
       <div class="stat-label" x-text="t('overview.stat_tokens')"></div>
-      <div class="stat-value" x-text="stats ? fmtNumber(stats.totals.tokens.total) : '-'"></div>
+      <div class="stat-value" x-text="stats ? fmtNumber(tokensTotal) : '-'"></div>
     </div>
     <div class="stat-card">
       <div class="stat-label" x-text="t('overview.stat_subagent_calls')"></div>
@@ -111,6 +111,8 @@
       <input type="number" x-model="sessionFilter.pageSize" @change="sessionFilter.page=0;loadSessions()" min="10" max="200" step="10">
     </label>
   </div>
+
+  <div x-show="loading" class="spinner" aria-label="Loading"></div>
 
   <table aria-label="Sessions">
     <thead><tr>
@@ -201,31 +203,30 @@
               </div>
               <div class="msg-body" :class="{open:expandedMessages[mi]}">
                 <template x-for="(part,pi) in msg.parts" :key="pi">
-                  <div class="part-item">
-                    <div class="part-type" x-text="part.type"></div>
-                    <template x-if="part.type==='text'">
-                      <div class="part-content" :class="{expanded:expandedParts[mi+'_'+pi]}" x-text="expandedParts[mi+'_'+pi]?part.data:truncate(part.data,200)"></div>
+                   <div class="part-item">
+                     <template x-if="part.type==='text'">
+                       <div class="part-content" :class="{expanded:expandedParts[mi+'_'+pi]}" x-text="expandedParts[mi+'_'+pi]?(part.data?.text||''):truncate(part.data?.text,200)"></div>
                     </template>
-                    <template x-if="part.type==='text'&&part.data&&part.data.length>200">
+                     <template x-if="part.type==='text'&&part.data?.text&&part.data.text.length>200">
                       <span class="expand-link" @click="togglePart(mi,pi)" x-text="expandedParts[mi+'_'+pi]?t('detail.collapse'):t('detail.expand')"></span>
                     </template>
                     <template x-if="part.type==='reasoning'">
-                      <div class="part-content part-reasoning" x-text="part.data"></div>
+                       <div class="part-content part-reasoning" x-text="part.data?.text || ''"></div>
                     </template>
-                    <template x-if="part.type==='tool'">
-                      <div>
-                        <span class="badge badge-tool" x-text="part.tool||'?'"></span>
-                        <span class="badge" :class="part.status==='success'?'badge-success':(part.status==='error'?'badge-error':'badge-warn')" x-text="part.status"></span>
-                        <div class="part-json mt-1" x-text="JSON.stringify(part.input,null,2)" x-show="part.input"></div>
-                        <div class="part-json mt-1" x-text="JSON.stringify(part.output,null,2)" x-show="part.output"></div>
-                      </div>
-                    </template>
-                    <template x-if="part.type==='step-start'">
-                      <div class="step-sep"><span x-text="'▶ Step '+part.index+' start'"></span></div>
-                    </template>
-                    <template x-if="part.type==='step-finish'">
-                      <div class="step-sep step-finish"><span x-text="'■ Step '+part.index+' finish ('+part.reason+')'"></span></div>
-                    </template>
+                     <template x-if="part.type==='tool'">
+                       <div>
+                         <span class="badge badge-tool" x-text="part.data?.tool||'?'"></span>
+                         <span class="badge" :class="(part.data?.state?.status==='completed')?'badge-success':(part.data?.state?.status==='error'?'badge-error':'badge-warn')" x-text="part.data?.state?.status"></span>
+                         <div class="part-json mt-1" x-text="JSON.stringify(part.data?.state?.input,null,2)" x-show="part.data?.state?.input"></div>
+                         <div class="part-json mt-1" x-text="JSON.stringify(part.data?.state?.output,null,2)" x-show="part.data?.state?.output"></div>
+                       </div>
+                     </template>
+                     <template x-if="part.type==='step-start'">
+                       <div class="step-sep"><span>▶ Step start</span></div>
+                     </template>
+                     <template x-if="part.type==='step-finish'">
+                       <div class="step-sep step-finish"><span x-text="'■ Step finish ('+part.data?.reason+')'"></span></div>
+                     </template>
                   </div>
                 </template>
               </div>
