@@ -87,6 +87,10 @@ export const getMessages: RouteHandler = (_req, params) => {
       };
     }
 
+    const durationMs = isAssistant && d.time
+      ? (((d.time as any).completed as number) - ((d.time as any).created as number))
+      : null;
+
     return {
       id: m.id,
       role,
@@ -98,6 +102,7 @@ export const getMessages: RouteHandler = (_req, params) => {
       tokens,
       finish: isAssistant ? ((d.finish as string) ?? null) : null,
       error: isAssistant ? (d.error ?? null) : null,
+      duration_ms: durationMs,
       parts: (partsByMessage[m.id] ?? []).map((p) => ({
         id: p.id,
         type: (parsePartData(p.data).type as string) ?? "unknown",

@@ -20,6 +20,7 @@ interface SessionRow {
   summary_additions: number | null;
   summary_deletions: number | null;
   message_count: number;
+  children_count: number;
 }
 
 function parseJsonField<T>(s: string | null): T | null {
@@ -51,6 +52,7 @@ function serializeSession(row: SessionRow) {
       deletions: row.summary_deletions,
     },
     message_count: row.message_count,
+    children_count: row.children_count,
   };
 }
 
@@ -80,7 +82,8 @@ export const listSessions: RouteHandler = (req) => {
       s.cost, s.tokens_input, s.tokens_output, s.tokens_reasoning,
       s.tokens_cache_read, s.tokens_cache_write,
       s.time_created, s.time_updated, s.summary_additions, s.summary_deletions,
-      (SELECT COUNT(*) FROM message m WHERE m.session_id = s.id) AS message_count
+      (SELECT COUNT(*) FROM message m WHERE m.session_id = s.id) AS message_count,
+      (SELECT COUNT(*) FROM session c WHERE c.parent_id = s.id) AS children_count
     FROM session s
     ${whereSql}
     ORDER BY s.time_created DESC

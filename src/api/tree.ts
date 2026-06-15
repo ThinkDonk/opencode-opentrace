@@ -13,6 +13,7 @@ interface TreeNodeRow {
   tokens_cache_read: number;
   tokens_cache_write: number;
   time_created: number;
+  time_updated: number;
   depth: number;
 }
 
@@ -23,6 +24,7 @@ interface SerializedNode {
   cost: number;
   tokens_total: number;
   time_created: number;
+  time_updated: number;
   depth: number;
   children: SerializedNode[];
 }
@@ -40,6 +42,7 @@ function serializeNode(row: TreeNodeRow): SerializedNode {
       row.tokens_cache_read +
       row.tokens_cache_write,
     time_created: row.time_created,
+    time_updated: row.time_updated,
     depth: row.depth,
     children: [],
   };
@@ -56,11 +59,11 @@ export const getChildren: RouteHandler = (_req, params) => {
   }
 
   const rows = db.query<TreeNodeRow, any>(`
-    WITH RECURSIVE descendants(id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, depth) AS (
-      SELECT id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, 0
+    WITH RECURSIVE descendants(id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, time_updated, depth) AS (
+      SELECT id, parent_id, title, agent, cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write, time_created, time_updated, 0
       FROM session WHERE id = $id
       UNION ALL
-      SELECT s.id, s.parent_id, s.title, s.agent, s.cost, s.tokens_input, s.tokens_output, s.tokens_reasoning, s.tokens_cache_read, s.tokens_cache_write, s.time_created, d.depth + 1
+      SELECT s.id, s.parent_id, s.title, s.agent, s.cost, s.tokens_input, s.tokens_output, s.tokens_reasoning, s.tokens_cache_read, s.tokens_cache_write, s.time_created, s.time_updated, d.depth + 1
       FROM session s JOIN descendants d ON s.parent_id = d.id
       WHERE d.depth < 20
     )
