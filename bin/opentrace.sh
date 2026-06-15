@@ -5,10 +5,21 @@ cd "$(dirname "$0")/.."
 # Add common bun install paths to PATH
 export PATH="$HOME/.bun/bin:$PATH"
 
-# Check if bun is available
+# Check if bun is available, install if not
 if ! command -v bun > /dev/null 2>&1; then
-  echo "[opentrace] bun not found in PATH. Install from https://bun.sh"
-  exit 1
+  echo "[opentrace] bun not found, installing..."
+  curl -fsSL https://bun.sh/install | bash
+  if [ $? -ne 0 ]; then
+    echo "[opentrace] failed to install bun. Please install manually from https://bun.sh"
+    exit 1
+  fi
+  # Refresh PATH after install
+  export PATH="$HOME/.bun/bin:$PATH"
+  if ! command -v bun > /dev/null 2>&1; then
+    echo "[opentrace] bun installed but still not in PATH. Please restart this script."
+    exit 1
+  fi
+  echo "[opentrace] bun installed successfully."
 fi
 
 # Probe function: check if opentrace is running on a given port

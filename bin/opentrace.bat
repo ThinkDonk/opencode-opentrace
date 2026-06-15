@@ -5,13 +5,27 @@ cd /d "%~dp0\.."
 REM Add common bun install paths to PATH
 set PATH=%PATH%;%USERPROFILE%\.bun\bin
 
-REM Check if bun is available
+REM Check if bun is available, install if not
 where bun >nul 2>&1
 if errorlevel 1 (
-  echo [opentrace] bun not found in PATH. Install from https://bun.sh
-  pause
-  endlocal
-  exit /b 1
+  echo [opentrace] bun not found, installing...
+  powershell -c "irm bun.sh/install.ps1|iex"
+  if errorlevel 1 (
+    echo [opentrace] failed to install bun. Please install manually from https://bun.sh
+    pause
+    endlocal
+    exit /b 1
+  )
+  REM Refresh PATH after install
+  set PATH=%PATH%;%USERPROFILE%\.bun\bin
+  where bun >nul 2>&1
+  if errorlevel 1 (
+    echo [opentrace] bun installed but still not in PATH. Please restart this script.
+    pause
+    endlocal
+    exit /b 1
+  )
+  echo [opentrace] bun installed successfully.
 )
 
 REM Probe existing instance on ports 7878..7888
