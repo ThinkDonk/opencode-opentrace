@@ -2,6 +2,9 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0\.."
 
+REM Add common bun install paths to PATH
+set PATH=%PATH%;%USERPROFILE%\.bun\bin
+
 REM Check if bun is available
 where bun >nul 2>&1
 if errorlevel 1 (

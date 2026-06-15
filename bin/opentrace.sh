@@ -2,19 +2,22 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# 检查 bun 是否可用
+# Add common bun install paths to PATH
+export PATH="$HOME/.bun/bin:$PATH"
+
+# Check if bun is available
 if ! command -v bun > /dev/null 2>&1; then
   echo "[opentrace] bun not found in PATH. Install from https://bun.sh"
   exit 1
 fi
 
-# 探活函数：检查指定端口是否有 opentrace 实例
+# Probe function: check if opentrace is running on a given port
 probe_port() {
   local port="$1"
   curl --max-time 1 -fsS "http://127.0.0.1:$port/api/_ping" > /dev/null 2>&1
 }
 
-# 打开浏览器函数（优先 xdg-open，其次 open）
+# Open browser function (prefer xdg-open, fallback to open)
 open_url() {
   local url="$1"
   if command -v xdg-open > /dev/null 2>&1; then
@@ -26,7 +29,7 @@ open_url() {
   fi
 }
 
-# 检查是否已有实例在运行（逐一探活 7878..7888）
+# Check if an instance is already running (probe 7878..7888)
 for port in 7878 7879 7880 7881 7882 7883 7884 7885 7886 7887 7888; do
   if probe_port "$port"; then
     echo "[opentrace] already running on port $port"
@@ -35,12 +38,12 @@ for port in 7878 7879 7880 7881 7882 7883 7884 7885 7886 7887 7888; do
   fi
 done
 
-# 启动 bun 后台进程
+# Start bun server in background
 echo "[opentrace] starting server..."
 bun src/server.ts &
 SERVER_PID=$!
 
-# 轮询等待启动完成（最多 20 次 x 500ms = 10 秒）
+# Poll until ready (max 20 x 500ms = 10s)
 READY_PORT=""
 for i in $(seq 1 20); do
   for port in 7878 7879 7880 7881 7882 7883 7884 7885 7886 7887 7888; do
@@ -58,7 +61,7 @@ if [ -z "$READY_PORT" ]; then
   exit 1
 fi
 
-# 启动成功后打开浏览器
+# Open browser after successful start
 echo "[opentrace] running on port $READY_PORT (pid $SERVER_PID)"
 open_url "http://127.0.0.1:$READY_PORT"
 wait "$SERVER_PID"
