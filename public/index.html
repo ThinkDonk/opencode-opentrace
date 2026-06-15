@@ -123,6 +123,9 @@
       <th x-text="t('sessions.col_agent')"></th>
       <th x-text="t('sessions.col_model')"></th>
       <th x-text="t('sessions.col_created')"></th>
+      <th x-text="t('sessions.col_duration')"></th>
+      <th x-text="t('sessions.col_children')"></th>
+      <th x-text="t('sessions.col_messages')"></th>
       <th class="text-right" x-text="t('sessions.col_cost')"></th>
       <th class="text-right" x-text="t('sessions.col_tokens')"></th>
     </tr></thead>
@@ -134,12 +137,15 @@
           <td><span class="badge" :class="'badge-'+(s.agent||'default')" x-text="s.agent||t('common.unknown')"></span></td>
           <td class="text-muted" x-text="s.model?.id||s.model||t('common.unknown')"></td>
           <td class="text-muted" x-text="fmtTime(s.time_created)"></td>
+          <td class="text-muted" x-text="fmtDuration(s.time_updated && s.time_created ? s.time_updated - s.time_created : null)"></td>
+          <td class="text-center" x-text="s.children_count||0"></td>
+          <td class="text-center" x-text="s.message_count||0"></td>
           <td class="text-right mono" x-text="fmtCost(s.cost)"></td>
           <td class="text-right mono" x-text="fmtNumber(s.tokens?.total)"></td>
         </tr>
       </template>
       <tr x-show="sessions.length===0&&!loading">
-        <td colspan="7" class="text-muted" style="text-align:center;padding:2rem" x-text="t('sessions.empty')"></td>
+        <td colspan="10" class="text-muted" style="text-align:center;padding:2rem" x-text="t('sessions.empty')"></td>
       </tr>
     </tbody>
   </table>
@@ -165,6 +171,7 @@
           <div class="meta-item"><span x-text="t('detail.label_created')+':'"></span><strong x-text="fmtTime(detail.time_created)"></strong></div>
           <div class="meta-item"><span x-text="t('detail.label_cost')+':'"></span><strong x-text="fmtCost(detail.cost)"></strong></div>
           <div class="meta-item"><span x-text="t('detail.label_tokens')+':'"></span><strong x-text="fmtNumber(detail.tokens?.total)"></strong></div>
+          <div class="meta-item"><span x-text="t('detail.label_duration')+':'"></span><strong x-text="fmtDuration(detailDuration)"></strong></div>
           <div class="meta-item"><span x-text="t('detail.label_children')+':'"></span><strong x-text="detail.children_count"></strong></div>
           <div class="meta-item" x-show="detail.parent_id">
             <span x-text="t('detail.label_parent')+':'"></span>
@@ -202,6 +209,9 @@
               <div class="msg-header" @click="toggleMessage(mi)">
                 <span class="badge" :class="msg.role==='user'?'badge-user':'badge-assistant'" x-text="msg.role==='user'?t('detail.role_user'):t('detail.role_assistant')"></span>
                 <span class="msg-time" x-text="fmtTime(msg.time_created)"></span>
+                <template x-if="msg.role==='assistant'&&msg.duration_ms">
+                  <span class="badge badge-duration" x-text="fmtDuration(msg.duration_ms)"></span>
+                </template>
               </div>
               <div class="msg-body" :class="{open:expandedMessages[mi]}">
                 <template x-for="(part,pi) in msg.parts" :key="pi">
@@ -257,7 +267,12 @@
               <template x-for="st in detailSteps" :key="st.index">
                 <tr>
                   <td class="mono" x-text="st.index"></td>
-                  <td x-text="(st.duration_ms/1000).toFixed(1)+'s'"></td>
+                  <td>
+                    <span x-text="fmtDuration(st.duration_ms)"></span>
+                    <div class="duration-bar" x-show="detailDuration&&st.duration_ms">
+                      <div class="duration-bar-fill" :style="'width:'+Math.min(100,((st.duration_ms||0)/(detailDuration||1)*100)).toFixed(1)+'%'"></div>
+                    </div>
+                  </td>
                   <td x-text="st.reason||'-'"></td>
                   <td class="text-right mono" x-text="fmtCost(st.cost)"></td>
                   <td class="text-right mono" x-text="fmtNumber(st.tokens?.total)"></td>

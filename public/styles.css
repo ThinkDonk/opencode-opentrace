@@ -182,3 +182,25 @@ tbody tr.clickable{cursor:pointer}
   .charts-row{grid-template-columns:1fr}
   main{padding:0.75rem}
 }
+
+.badge-duration {
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  margin-left: 0.3rem;
+}
+.duration-bar {
+  height: 4px;
+  background: var(--c-border);
+  border-radius: 2px;
+  margin-top: 2px;
+  overflow: hidden;
+}
+.duration-bar-fill {
+  height: 100%;
+  background: var(--c-primary);
+  border-radius: 2px;
+  transition: width 0.3s;
+}

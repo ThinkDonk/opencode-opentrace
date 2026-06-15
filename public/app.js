@@ -18,6 +18,7 @@ document.addEventListener('alpine:init', () => {
       detailMessages: [],
       detailTree: null,
       detailSteps: [],
+      detailDuration: null,
       detailSection: 'tree',
       expandedMessages: {},
       expandedParts: {},
@@ -50,6 +51,17 @@ document.addEventListener('alpine:init', () => {
       fmtCost(n) {
         if (n == null || typeof n !== 'number') return '-';
         return '$' + n.toFixed(4);
+      },
+      fmtDuration(ms) {
+        if (ms == null || ms <= 0) return '-';
+        const seconds = Math.floor(ms / 1000);
+        if (seconds < 60) return seconds + 's';
+        const minutes = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        if (minutes < 60) return minutes + 'm ' + secs + 's';
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        return hours + 'h ' + mins + 'm';
       },
       get tokensTotal() {
         if (!this.stats || !this.stats.total_tokens) return 0;
@@ -148,6 +160,9 @@ document.addEventListener('alpine:init', () => {
           ]);
           if (!sessRes.ok) throw new Error(sessRes.status === 404 ? this.t('error.session_not_found') : sessRes.statusText);
           this.detail = await sessRes.json();
+          this.detailDuration = this.detail.time_updated && this.detail.time_created 
+            ? this.detail.time_updated - this.detail.time_created 
+            : null;
           this.detailMessages = msgsRes.ok ? (await msgsRes.json()).messages || [] : [];
           this.detailTree = treeRes.ok ? (await treeRes.json()).tree : null;
           this.detailSteps = stepsRes.ok ? (await stepsRes.json()).steps || [] : [];
@@ -260,7 +275,7 @@ document.addEventListener('alpine:init', () => {
         html += '<div class="node-row">';
         html += '<a href="#" onclick="window.__ot_nav(\'' + node.id + '\');return false">' + this.escapeHtml(node.title || node.id) + '</a>';
         if (node.agent) html += '<span class="badge ' + badgeClass + '">' + this.escapeHtml(node.agent) + '</span>';
-        html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtTime(node.time_created) + '</span>';
+        html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtDuration((node.time_updated||0) - (node.time_created||0)) + '</span>';
         html += '<span class="mono text-muted" style="font-size:0.78rem">' + this.fmtCost(node.cost) + '</span>';
         html += '</div>';
         if (node.children && node.children.length) {
