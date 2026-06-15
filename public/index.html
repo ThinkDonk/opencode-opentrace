@@ -32,8 +32,10 @@
   <span x-text="error"></span><button aria-label="Dismiss">&times;</button>
 </div>
 
-<main>
-<div x-show="loading" class="spinner" aria-label="Loading"></div>
+<main style="position:relative">
+<div x-show="loading" class="loading-overlay" aria-label="Loading">
+  <div class="spinner"></div>
+</div>
 
 <!-- OVERVIEW TAB -->
 <section x-show="tab==='overview'" x-cloak>
@@ -44,6 +46,7 @@
         <option :value="p.id" x-text="projectName(p)"></option>
       </template>
     </select>
+    <button class="refresh-btn" @click="loadOverview()" :disabled="loading" x-text="t('common.refresh')"></button>
   </div>
 
   <div class="stats-grid">
@@ -110,9 +113,8 @@
       <span x-text="t('filter.page_size')"></span>
       <input type="number" x-model="sessionFilter.pageSize" @change="sessionFilter.page=0;loadSessions()" min="10" max="200" step="10">
     </label>
+    <button class="refresh-btn" @click="loadSessions()" :disabled="loading" x-text="t('common.refresh')"></button>
   </div>
-
-  <div x-show="loading" class="spinner" aria-label="Loading"></div>
 
   <table aria-label="Sessions">
     <thead><tr>

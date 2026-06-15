@@ -36,8 +36,40 @@ main{max-width:1280px;margin:0 auto;padding:1rem 1.5rem}
 .error-banner{background:#fef2f2;border:1px solid #fecaca;color:var(--c-error);padding:0.6rem 1rem;margin-bottom:0.75rem;border-radius:var(--radius);font-size:0.85rem;display:flex;align-items:center;gap:0.5rem}
 .error-banner button{margin-left:auto;background:none;border:none;color:var(--c-error);cursor:pointer;font-size:1rem;line-height:1}
 
-.spinner{width:36px;height:36px;border:3px solid var(--c-border);border-top-color:var(--c-primary);border-radius:50%;animation:spin 0.7s linear infinite;margin:2rem auto}
-@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255,255,255,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--c-border);
+  border-top-color: var(--c-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.refresh-btn {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  background: var(--c-bg);
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--c-text);
+}
+.refresh-btn:hover { background: var(--c-primary); color: #fff; }
+.refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* --- overview --- */
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;margin-bottom:1.25rem}
