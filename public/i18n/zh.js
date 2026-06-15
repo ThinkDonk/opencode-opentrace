@@ -65,5 +65,7 @@ window.I18N_ZH = {
   'common.unknown': '未知',
   'sessions.export_json': '导出JSON',
   'detail.export_json': '导出JSON',
-  'detail.export_markdown': '导出Markdown'
+  'detail.export_markdown': '导出Markdown',
+  'theme.dark': '暗色模式',
+  'theme.light': '亮色模式'
 };

@@ -4,6 +4,7 @@ document.addEventListener('alpine:init', () => {
 
     return {
       lang: 'zh',
+      theme: 'light',
       tab: 'overview',
       loading: false,
       error: null,
@@ -24,6 +25,9 @@ document.addEventListener('alpine:init', () => {
       expandedParts: {},
 
       async init() {
+        const savedTheme = localStorage.getItem('opentrace.theme');
+        this.theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', this.theme);
         const saved = localStorage.getItem('opentrace.lang');
         this.lang = saved || (navigator.language.startsWith('zh') ? 'zh' : 'en');
         await this.loadProjects();
@@ -74,6 +78,12 @@ document.addEventListener('alpine:init', () => {
         if (this.tab === 'overview' && this.stats) {
           this.$nextTick(() => { this.renderCharts(); });
         }
+      },
+      setTheme(theme) {
+        this.theme = theme;
+        localStorage.setItem('opentrace.theme', theme);
+        document.documentElement.setAttribute('data-theme', theme);
+        this.$nextTick(() => { if (this.stats) this.renderCharts(); });
       },
 
       setTab(tab) {
@@ -181,6 +191,10 @@ document.addEventListener('alpine:init', () => {
         this.destroyCharts();
         if (!this.stats) return;
 
+        const dark = this.theme === 'dark';
+        const tickColor = dark ? '#94a3b8' : '#6b7280';
+        const gridColor = dark ? '#334155' : '#e5e7eb';
+
         const dailyCanvas = document.getElementById('daily-cost-chart');
         if (dailyCanvas && this.stats.daily_cost && this.stats.daily_cost.length) {
           const labels = this.stats.daily_cost.map(d => d.date);
@@ -204,8 +218,8 @@ document.addEventListener('alpine:init', () => {
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { maxTicksLimit: 10, font: { size: 10 } } },
-                y: { ticks: { font: { size: 10 }, callback: v => '$' + v } }
+                x: { ticks: { maxTicksLimit: 10, font: { size: 10 }, color: tickColor }, grid: { color: gridColor } },
+                y: { ticks: { font: { size: 10 }, callback: v => '$' + v, color: tickColor }, grid: { color: gridColor } }
               }
             }
           });
@@ -230,7 +244,7 @@ document.addEventListener('alpine:init', () => {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 12 } }
+                legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 12, color: tickColor } }
               }
             }
           });

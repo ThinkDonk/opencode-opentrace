@@ -20,6 +20,10 @@
     <button @click="setTab('sessions')" :class="{active:tab==='sessions'}" x-text="t('nav.sessions')"></button>
     <button x-show="tab==='detail'" class="active" x-text="t('nav.detail')"></button>
   </nav>
+  <button class="theme-toggle" @click="setTheme(theme==='dark'?'light':'dark')" :title="theme==='dark'?t('theme.light'):t('theme.dark')">
+    <span x-show="theme==='light'">🌙</span>
+    <span x-show="theme==='dark'">☀️</span>
+  </button>
   <div class="lang-wrap">
     <select x-model="lang" @change="setLang(lang)" aria-label="Language">
       <option value="zh" x-text="t('lang.zh')"></option>

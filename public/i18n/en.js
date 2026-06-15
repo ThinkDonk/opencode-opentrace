@@ -65,5 +65,7 @@ window.I18N_EN = {
   'common.unknown': 'Unknown',
   'sessions.export_json': 'Export JSON',
   'detail.export_json': 'Export JSON',
-  'detail.export_markdown': 'Export Markdown'
+  'detail.export_markdown': 'Export Markdown',
+  'theme.dark': 'Dark Mode',
+  'theme.light': 'Light Mode'
 };
