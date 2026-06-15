@@ -232,6 +232,13 @@ document.addEventListener('alpine:init', () => {
         return parts.slice(-2).join('/') || p;
       },
 
+      projectName(p) {
+        if (p.name) return p.name;
+        if (!p.worktree) return p.id;
+        const parts = p.worktree.replace(/\\/g, '/').split('/').filter(Boolean);
+        return parts[parts.length - 1] || p.id;
+      },
+
       truncate(s, n) {
         if (!s) return '';
         if (s.length <= n) return s;

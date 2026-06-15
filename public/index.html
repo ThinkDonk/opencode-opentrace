@@ -41,7 +41,7 @@
     <select x-model="selectedProjectId" @change="loadOverview()" aria-label="Project filter">
       <option value="" x-text="t('filter.project_all')"></option>
       <template x-for="p in projects" :key="p.id">
-        <option :value="p.id" x-text="p.directory"></option>
+        <option :value="p.id" x-text="projectName(p)"></option>
       </template>
     </select>
   </div>
@@ -99,7 +99,7 @@
     <select x-model="sessionFilter.project_id" @change="sessionFilter.page=0;loadSessions()" aria-label="Project filter">
       <option value="" x-text="t('filter.project_all')"></option>
       <template x-for="p in projects" :key="p.id">
-        <option :value="p.id" x-text="p.directory"></option>
+        <option :value="p.id" x-text="projectName(p)"></option>
       </template>
     </select>
     <label>
