@@ -1,12 +1,13 @@
 @echo off
 setlocal enabledelayedexpansion
-pushd "%~dp0\.."
+cd /d "%~dp0\.."
 
 REM Check if bun is available
 where bun >nul 2>&1
 if errorlevel 1 (
   echo [opentrace] bun not found in PATH. Install from https://bun.sh
-  popd
+  pause
+  endlocal
   exit /b 1
 )
 
@@ -22,13 +23,14 @@ for /L %%P in (7878,1,7888) do (
 if defined FOUND_PORT (
   echo [opentrace] already running on port !FOUND_PORT!
   start "" "http://127.0.0.1:!FOUND_PORT!"
-  popd
+  pause
+  endlocal
   exit /b 0
 )
 
 REM Start bun server in background
 echo [opentrace] starting server...
-start "opentrace" /B bun src/server.ts
+start "" /B bun src/server.ts
 
 REM Poll until ready (max 20 x 500ms = 10s)
 set READY_PORT=
@@ -46,12 +48,13 @@ for /L %%i in (1,1,20) do (
 
 if not defined READY_PORT (
   echo [opentrace] server failed to start within 10s
-  popd
+  pause
+  endlocal
   exit /b 1
 )
 
 REM Open browser
 echo [opentrace] running on port !READY_PORT!
 start "" "http://127.0.0.1:!READY_PORT!"
-popd
 endlocal
+pause
